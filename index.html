@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Engi-Zen | Student Wellness Command Center</title>
+    
+    <!-- Libraries -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+
+    <style>
+        /* --- 1. CORE VARIABLES & THEME --- */
+        :root {
+            --bg-dark: #050511;
+            --sidebar-bg: #0a0a1a;
+            --glass-panel: rgba(20, 20, 35, 0.6);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            
+            /* Neon Engineering Palette */
+            --neon-cyan: #00f3ff;
+            --neon-purple: #bc13fe;
+            --neon-blue: #2979ff;
+            --neon-orange: #ff9100;
+            --neon-red: #ff003c;
+            --neon-green: #00ff9d;
+            
+            --text-main: #ffffff;
+            --text-muted: #8b9bb4;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+
+        body {
+            background-color: var(--bg-dark);
+            background-image: radial-gradient(circle at 15% 50%, rgba(41, 121, 255, 0.08) 0%, transparent 25%),
+                              radial-gradient(circle at 85% 30%, rgba(188, 19, 254, 0.08) 0%, transparent 25%);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* --- 2. SIDEBAR NAVIGATION --- */
+        .sidebar {
+            width: 260px;
+            background: var(--sidebar-bg);
+            border-right: 1px solid var(--glass-border);
+            display: flex;
+            flex-direction: column;
+            padding: 30px 20px;
+            z-index: 20;
+        }
+
+        .brand {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #fff;
+            margin-bottom: 40px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            letter-spacing: 1px;
+        }
+        .brand i { color: var(--neon-cyan); }
+
+        .nav-menu { list-style: none; }
+        .nav-item {
+            padding: 15px 20px;
+            margin-bottom: 8px;
+            border-radius: 12px;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+        .nav-item:hover, .nav-item.active {
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            border-left: 3px solid var(--neon-cyan);
+        }
+        .nav-item i { width: 20px; text-align: center; }
+
+        /* --- 3. MAIN DASHBOARD --- */
+        .main-content {
+            flex: 1;
+            padding: 30px 40px;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 30px;
+        }
+        .page-title h1 { font-size: 2rem; font-weight: 700; margin-bottom: 5px; }
+        .page-title p { color: var(--text-muted); }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: var(--glass-panel);
+            padding: 10px 20px;
+            border-radius: 50px;
+            border: 1px solid var(--glass-border);
+        }
+        .avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--neon-blue); display: flex; align-items: center; justify-content: center; font-weight: bold; }
+
+        /* --- GRID LAYOUT --- */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: auto auto;
+            gap: 25px;
+            padding-bottom: 50px;
+        }
+
+        .card {
+            background: var(--glass-panel);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 25px;
+            backdrop-filter: blur(10px);
+            transition: transform 0.3s ease, border-color 0.3s ease;
+        }
+        .card:hover { border-color: rgba(255,255,255,0.2); transform: translateY(-3px); }
+
+        .col-span-1 { grid-column: span 1; }
+        .col-span-2 { grid-column: span 2; }
+        .col-span-3 { grid-column: span 3; }
+        .col-span-4 { grid-column: span 4; }
+        .row-span-2 { grid-row: span 2; }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* --- UTILS --- */
+        .hidden { display: none; }
+        .view-section { animation: fadeUp 0.5s ease-out; }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- WIDGETS --- */
+        
+        /* 1. AI CORE (Main Status) */
+        .ai-core-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px 0;
+        }
+        .ai-orb {
+            width: 160px; height: 160px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.1), rgba(0,0,0,0));
+            box-shadow: 0 0 30px var(--neon-cyan), inset 0 0 30px var(--neon-blue);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 20px;
+            cursor: pointer;
+            transition: 0.5s;
+        }
+        .ai-score { font-size: 3.5rem; font-weight: 800; color: #fff; line-height: 1; }
+        .ai-label { font-size: 0.9rem; color: var(--neon-cyan); letter-spacing: 2px; margin-top: 5px; }
+
+        /* 2. LOG CONSOLE */
+        .console-log {
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            color: #d1d5db;
+            height: 120px;
+            overflow-y: auto;
+        }
+        .log-entry { margin-bottom: 8px; border-left: 2px solid transparent; padding-left: 10px; }
+        .log-entry.alert { border-left-color: var(--neon-red); color: #ff8a8a; }
+        .log-entry.info { border-left-color: var(--neon-cyan); }
+        .cursor { display: inline-block; width: 8px; height: 15px; background: var(--neon-cyan); animation: blink 1s infinite; vertical-align: middle; }
+
+        /* 3. SENSORS */
+        .sensor-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .sensor-label { font-size: 0.9rem; color: var(--text-muted); display: flex; align-items: center; gap: 10px; }
+        .sensor-val { font-family: monospace; font-size: 1.1rem; color: #fff; font-weight: 600; }
+        .posture-tag {
+            background: rgba(0, 243, 255, 0.1); color: var(--neon-cyan);
+            padding: 4px 10px; border-radius: 6px; font-size: 0.8rem; font-weight: bold;
+        }
+
+        /* 4. PROGRESS BARS (Generic) */
+        .progress-wrapper { margin-bottom: 15px; }
+        .progress-meta { display: flex; justify-content: space-between; margin-bottom: 5px; font-size: 0.85rem; color: var(--text-muted); }
+        .progress-track { width: 100%; height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; overflow: hidden; }
+        .progress-fill { height: 100%; border-radius: 3px; transition: width 0.5s; }
+
+        /* 5. CONTROLS PANEL (Right Side) */
+        .controls-panel {
+            width: 280px;
+            background: #0f0f1a;
+            border-left: 1px solid var(--glass-border);
+            padding: 25px;
+            overflow-y: auto;
+        }
+        .controls-panel h3 { font-size: 1rem; color: #fff; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 1px solid var(--glass-border); }
+        
+        .btn-control {
+            width: 100%; padding: 12px; margin-bottom: 10px; border: 1px solid rgba(255,255,255,0.1); 
+            background: rgba(255,255,255,0.03); color: var(--text-muted); border-radius: 8px;
+            text-align: left; cursor: pointer; transition: 0.2s; font-size: 0.85rem;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .btn-control:hover { background: rgba(255,255,255,0.08); color: #fff; }
+        .btn-control.active { border-color: var(--neon-cyan); color: var(--neon-cyan); background: rgba(0, 243, 255, 0.05); }
+
+        /* OVERLAYS */
+        .breath-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95); z-index: 100;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            opacity: 0; pointer-events: none; transition: 0.5s;
+        }
+        .breath-circle { width: 150px; height: 150px; border-radius: 50%; background: var(--neon-cyan); box-shadow: 0 0 60px var(--neon-cyan); }
+
+        @keyframes blink { 50% { opacity: 0; } }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .dashboard-grid { grid-template-columns: repeat(2, 1fr); }
+            .col-span-3, .col-span-4 { grid-column: span 2; }
+            .controls-panel { display: none; } /* Hide controls on smaller screens or make toggleable */
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <nav class="sidebar">
+        <div class="brand">
+            <i class="fa-solid fa-brain"></i> Engi-Zen
+        </div>
+        <ul class="nav-menu">
+            <li class="nav-item active" onclick="switchView('dashboard', this)"><i class="fa-solid fa-chart-line"></i> Dashboard</li>
+            <li class="nav-item" onclick="switchView('academic', this)"><i class="fa-solid fa-book-open"></i> Academic Load</li>
+            <li class="nav-item" onclick="switchView('physiology', this)"><i class="fa-solid fa-heart-pulse"></i> Physiology</li>
+            <li class="nav-item" onclick="switchView('sleep', this)"><i class="fa-solid fa-moon"></i> Sleep Hygiene</li>
+            <li class="nav-item" onclick="switchView('social', this)"><i class="fa-solid fa-user-group"></i> Social Circle</li>
+        </ul>
+        
+        <div style="margin-top: auto;">
+            <div class="card" style="padding: 15px; border: 1px solid var(--neon-orange); background: rgba(255, 145, 0, 0.05);">
+                <div style="color: var(--neon-orange); font-size: 0.8rem; font-weight: bold; margin-bottom: 5px;">
+                    <i class="fa-solid fa-triangle-exclamation"></i> EXAM ALERT
+                </div>
+                <p style="font-size: 0.8rem; color: #fff;">Signals & Systems Midterm</p>
+                <p style="font-size: 0.75rem; color: var(--text-muted);">Tomorrow at 10:00 AM</p>
+            </div>
+        </div>
+    </nav>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+        
+        <div class="top-bar">
+            <div class="page-title">
+                <h1 id="pageHeader">Command Center</h1>
+                <p id="pageSubheader">Real-time monitoring of mental & physical engineering performance.</p>
+            </div>
+            <div class="user-profile">
+                <div style="text-align: right;">
+                    <div style="font-weight: bold; font-size: 0.9rem;">Ayush</div>
+                    <div style="font-size: 0.8rem; color: var(--neon-green);">● Online</div>
+                </div>
+                <div class="avatar">AY</div>
+            </div>
+        </div>
+
+        <!-- ======================= 1. DASHBOARD VIEW ======================= -->
+        <div id="view-dashboard" class="dashboard-grid view-section">
+            
+            <!-- MAIN STRESS CORE (2x2) -->
+            <div class="card col-span-2 row-span-2 ai-core-wrapper">
+                <div class="card-header" style="width: 100%;">
+                    <span>Composite Stress Index</span>
+                    <i class="fa-solid fa-fingerprint"></i>
+                </div>
+                <div class="ai-orb" id="aiOrb" onclick="toggleBreathing()">
+                    <span class="ai-score" id="stressScore">32</span>
+                    <span class="ai-label" id="stressLabel">OPTIMAL</span>
+                </div>
+                <p style="text-align: center; color: var(--text-muted); font-size: 0.9rem; max-width: 80%;">
+                    Based on real-time fusion of heart rate variability, typing speed, and gyroscope posture data.
+                </p>
+                <button onclick="toggleBreathing()" style="margin-top: 20px; background: transparent; border: 1px solid var(--neon-cyan); color: var(--neon-cyan); padding: 8px 20px; border-radius: 20px; cursor: pointer; transition: 0.3s;">
+                    <i class="fa-solid fa-lungs"></i> Launch Reset Protocol
+                </button>
+            </div>
+
+            <!-- LIVE SYSTEM LOGS (Wide) -->
+            <div class="card col-span-2">
+                <div class="card-header">
+                    <span>AI Intervention Log</span>
+                    <i class="fa-solid fa-terminal"></i>
+                </div>
+                <div class="console-log" id="consoleLog">
+                    <div class="log-entry info">> [09:15] System initialized.</div>
+                    <div class="log-entry info">> [09:16] Posture check: Walking detected (85 steps/min).</div>
+                    <div class="log-entry info">> [10:30] Screen time analysis: Within healthy limits.</div>
+                </div>
+            </div>
+
+            <!-- SENSOR DATA -->
+            <div class="card col-span-1">
+                <div class="card-header">
+                    <span>Motion Intelligence</span>
+                    <i class="fa-solid fa-compass"></i>
+                </div>
+                <div class="sensor-row">
+                    <span class="sensor-label"><i class="fa-solid fa-person-walking"></i> State</span>
+                    <span class="posture-tag" id="postureTag">Active</span>
+                </div>
+                <div class="sensor-row">
+                    <span class="sensor-label"><i class="fa-solid fa-arrows-up-down"></i> Axis-Z</span>
+                    <span class="sensor-val" id="valZ">0.98</span>
+                </div>
+                <div class="sensor-row" style="border: none;">
+                    <span class="sensor-label"><i class="fa-solid fa-clock"></i> Inactivity</span>
+                    <span class="sensor-val" style="color: var(--neon-green);">0m</span>
+                </div>
+            </div>
+
+            <!-- ACADEMIC RADAR -->
+            <div class="card col-span-1">
+                <div class="card-header">
+                    <span>Balance Radar</span>
+                    <i class="fa-solid fa-chart-pie"></i>
+                </div>
+                <div style="height: 150px; position: relative;">
+                    <canvas id="radarChart"></canvas>
+                </div>
+            </div>
+
+            <!-- INFO SECTION -->
+            <div class="card col-span-2">
+                <div class="card-header">
+                    <span>Why This Data Matters</span>
+                    <i class="fa-regular fa-lightbulb"></i>
+                </div>
+                <div class="info-box">
+                    <div class="tip-card">
+                        <h3><i class="fa-solid fa-brain"></i> The "Lethargy Loop"</h3>
+                        <p style="margin:0;">Lying horizontal for >90 mins during the day signals the brain to release melatonin, killing your study focus. We track gyroscope Z-axis to catch this pattern early.</p>
+                    </div>
+                    <div style="display: flex; gap: 10px; font-size: 0.85rem; color: var(--text-muted);">
+                        <span><i class="fa-solid fa-check" style="color: var(--neon-green);"></i> Screen Dimming active</span>
+                        <span><i class="fa-solid fa-check" style="color: var(--neon-green);"></i> Blue light filter ready</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- COGNITIVE BATTERY -->
+            <div class="card col-span-2">
+                <div class="card-header">
+                    <span>Cognitive Battery Status</span>
+                    <i class="fa-solid fa-battery-three-quarters"></i>
+                </div>
+                <div style="display: flex; align-items: center; gap: 20px;">
+                    <div style="flex: 1;">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 5px; font-size: 0.9rem;">
+                            <span>Current Charge</span>
+                            <span id="batteryText" style="color: var(--neon-cyan);">76%</span>
+                        </div>
+                        <div style="height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden;">
+                            <div id="batteryBar" style="width: 76%; height: 100%; background: var(--neon-cyan); transition: width 0.5s;"></div>
+                        </div>
+                        <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 10px;">
+                            Calculated based on last night's sleep (6.5h) and today's focus sessions.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ======================= 2. ACADEMIC LOAD VIEW ======================= -->
+        <div id="view-academic" class="dashboard-grid view-section hidden">
+            <!-- Deadline Tracker -->
+            <div class="card col-span-2">
+                <div class="card-header">
+                    <span>Critical Deadlines</span>
+                    <i class="fa-solid fa-hourglass-half"></i>
+                </div>
+                <div class="progress-wrapper">
+                    <div class="progress-meta"><span>Signals & Systems Midterm</span><span style="color: var(--neon-red);">18h remaining</span></div>
+                    <div class="progress-track"><div class="progress-fill" style="width: 85%; background: var(--neon-red);"></div></div>
+                </div>
+                <div class="progress-wrapper">
+                    <div class="progress-meta"><span>IoT Lab Report</span><span style="color: var(--neon-orange);">3 Days</span></div>
+                    <div class="progress-track"><div class="progress-fill" style="width: 40%; background: var(--neon-orange);"></div></div>
+                </div>
+                <div class="progress-wrapper">
+                    <div class="progress-meta"><span>Data Structures Project</span><span style="color: var(--neon-blue);">7 Days</span></div>
+                    <div class="progress-track"><div class="progress-fill" style="width: 20%; background: var(--neon-blue);"></div></div>
+                </div>
+            </div>
+
+            <!-- Focus Distribution -->
+            <div class="card col-span-2">
+                <div class="card-header">
+                    <span>Focus Distribution (Weekly)</span>
+                    <i class="fa-solid fa-crosshairs"></i>
+                </div>
+                <div style="height: 200px; position: relative;">
+                    <canvas id="academicChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Efficiency Metric -->
+            <div class="card col-span-4">
+                <div class="card-header">
+                    <span>Study Session Efficiency</span>
+                    <i class="fa-solid fa-chart-line"></i>
+                </div>
+                <div style="display: flex; gap: 40px; justify-content: space-around; text-align: center;">
+                    <div>
+                        <h2 style="font-size: 2.5rem; color: var(--neon-green);">4.2h</h2>
+                        <span style="color: var(--text-muted);">Avg Deep Work/Day</span>
+                    </div>
+                    <div>
+                        <h2 style="font-size: 2.5rem; color: var(--neon-purple);">12</h2>
+                        <span style="color: var(--text-muted);">Distractions Blocked</span>
+                    </div>
+                    <div>
+                        <h2 style="font-size: 2.5rem; color: var(--neon-cyan);">88%</h2>
+                        <span style="color: var(--text-muted);">Submission On-Time Rate</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ======================= 3. PHYSIOLOGY VIEW ======================= -->
+        <div id="view-physiology" class="dashboard-grid view-section hidden">
+            <!-- Live HRV -->
+            <div class="card col-span-3">
+                <div class="card-header">
+                    <span>Live Heart Rate Variability (HRV)</span>
+                    <i class="fa-solid fa-heart-pulse" style="color: var(--neon-red);"></i>
+                </div>
+                <div style="height: 250px; position: relative;">
+                    <canvas id="hrvChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Posture Stats -->
+            <div class="card col-span-1">
+                <div class="card-header">
+                    <span>Spine Integrity</span>
+                    <i class="fa-solid fa-person-arrow-up-from-line"></i>
+                </div>
+                <div style="text-align: center; padding: 20px 0;">
+                    <i class="fa-solid fa-chair" style="font-size: 4rem; color: var(--neon-orange); margin-bottom: 20px;"></i>
+                    <h3 style="margin-bottom: 5px;">6.5 Hours</h3>
+                    <p style="color: var(--text-muted); font-size: 0.8rem;">Sitting Duration Today</p>
+                    <div style="margin-top: 20px; padding: 10px; background: rgba(255,255,255,0.05); border-radius: 8px;">
+                        <span style="color: var(--neon-red);">Risk: Moderate</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Eye Fatigue -->
+            <div class="card col-span-2">
+                <div class="card-header">
+                    <span>Digital Eye Strain</span>
+                    <i class="fa-solid fa-eye"></i>
+                </div>
+                <div class="progress-wrapper">
+                    <div class="progress-meta"><span>Current Strain Level</span><span>High</span></div>
+                    <div class="progress-track"><div class="progress-fill" style="width: 75%; background: var(--neon-purple);"></div></div>
+                </div>
+                <p style="color: var(--text-muted); font-size: 0.9rem;">Blink rate has dropped to 12/min. 20-20-20 rule recommended.</p>
+            </div>
+        </div>
+
+        <!-- ======================= 4. SLEEP HYGIENE VIEW ======================= -->
+        <div id="view-sleep" class="dashboard-grid view-section hidden">
+            <!-- Hypnogram -->
+            <div class="card col-span-3">
+                <div class="card-header">
+                    <span>Last Night's Hypnogram</span>
+                    <i class="fa-solid fa-bed"></i>
+                </div>
+                <div style="height: 250px; position: relative;">
+                    <canvas id="sleepChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Sleep Score -->
+            <div class="card col-span-1" style="display: flex; flex-direction: column; justify-content: center; align-items: center;">
+                <div style="width: 120px; height: 120px; border-radius: 50%; border: 8px solid var(--neon-purple); display: flex; align-items: center; justify-content: center;">
+                    <h1 style="font-size: 3rem;">72</h1>
+                </div>
+                <span style="margin-top: 15px; color: var(--text-muted); font-weight: bold;">Sleep Quality Score</span>
+            </div>
+
+            <!-- Screen Time Correlation -->
+            <div class="card col-span-4">
+                <div class="card-header">
+                    <span>Pre-Bedtime Blue Light Exposure</span>
+                    <i class="fa-solid fa-mobile-screen"></i>
+                </div>
+                <div style="display: flex; gap: 20px; align-items: center;">
+                    <div style="flex: 1;">
+                        <div class="progress-wrapper">
+                            <div class="progress-meta"><span>Phone Usage (11PM - 1AM)</span><span style="color: var(--neon-red);">1h 45m</span></div>
+                            <div class="progress-track"><div class="progress-fill" style="width: 80%; background: var(--neon-red);"></div></div>
+                        </div>
+                        <p style="font-size: 0.9rem; color: var(--text-muted);">
+                            <i class="fa-solid fa-triangle-exclamation" style="color: var(--neon-orange);"></i> 
+                            Midnight scrolling detected. Melatonin onset delayed by approx 45 mins.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ======================= 5. SOCIAL CIRCLE VIEW ======================= -->
+        <div id="view-social" class="dashboard-grid view-section hidden">
+            <!-- Social Battery -->
+            <div class="card col-span-2">
+                <div class="card-header">
+                    <span>Social Battery</span>
+                    <i class="fa-solid fa-user-group"></i>
+                </div>
+                <div style="height: 20px; background: rgba(255,255,255,0.1); border-radius: 10px; overflow: hidden; margin: 30px 0;">
+                    <div style="height: 100%; width: 35%; background: var(--neon-orange);"></div>
+                </div>
+                <p style="text-align: center; color: var(--text-muted);">Level: Drained (35%). Isolation detected for past 48h.</p>
+                <div style="margin-top: 20px; text-align: center;">
+                    <button style="background: var(--neon-blue); color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer;">
+                        <i class="fa-solid fa-bolt"></i> Initiate "Hustle Mode"
+                    </button>
+                </div>
+            </div>
+
+            <!-- Squad Status -->
+            <div class="card col-span-2">
+                <div class="card-header">
+                    <span>Squad Connectivity</span>
+                    <i class="fa-solid fa-signal"></i>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 15px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.05);">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <div style="width: 30px; height: 30px; background: #333; border-radius: 50%;"></div>
+                            <span>Rahul (CSE)</span>
+                        </div>
+                        <span style="color: var(--neon-green); font-size: 0.8rem;">Studying @ Library</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.05);">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <div style="width: 30px; height: 30px; background: #333; border-radius: 50%;"></div>
+                            <span>Priya (ECE)</span>
+                        </div>
+                        <span style="color: var(--neon-red); font-size: 0.8rem;">High Stress Detected</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <div style="width: 30px; height: 30px; background: #333; border-radius: 50%;"></div>
+                            <span>Sam (ME)</span>
+                        </div>
+                        <span style="color: var(--text-muted); font-size: 0.8rem;">Offline (Sleeping)</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Isolation Index -->
+            <div class="card col-span-4">
+                 <div class="card-header">
+                    <span>Isolation Risk Index</span>
+                    <i class="fa-solid fa-shield-virus"></i>
+                </div>
+                <div class="progress-wrapper">
+                    <div class="progress-meta"><span>Current Risk Level</span><span style="color: var(--neon-red);">High</span></div>
+                    <div class="progress-track"><div class="progress-fill" style="width: 85%; background: linear-gradient(90deg, var(--neon-orange), var(--neon-red));"></div></div>
+                </div>
+                <p style="color: var(--text-muted); font-size: 0.9rem;">
+                    AI Recommendation: Schedule a 30-min coffee break with Rahul. Location: Campus Cafe.
+                </p>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- RIGHT PANEL: SIMULATION CONTROLS -->
+    <aside class="controls-panel">
+        <h3><i class="fa-solid fa-sliders"></i> Simulation Panel</h3>
+        
+        <div style="margin-bottom: 30px;">
+            <p style="font-size: 0.75rem; color: #666; margin-bottom: 10px;">TRIGGER SCENARIOS</p>
+            <div class="btn-control active" onclick="setScenario('OPTIMAL')">
+                <i class="fa-solid fa-check-circle"></i> Optimal Flow
+            </div>
+            <div class="btn-control" onclick="setScenario('STRESS')">
+                <i class="fa-solid fa-bolt" style="color: var(--neon-red);"></i> Exam Panic
+            </div>
+            <div class="btn-control" onclick="setScenario('LETHARGY')">
+                <i class="fa-solid fa-bed" style="color: var(--neon-orange);"></i> Lethargy/Rotting
+            </div>
+            <div class="btn-control" onclick="setScenario('INSOMNIA')">
+                <i class="fa-solid fa-eye" style="color: var(--neon-purple);"></i> Midnight Scrolling
+            </div>
+        </div>
+
+        <div style="margin-bottom: 30px;">
+            <p style="font-size: 0.75rem; color: #666; margin-bottom: 10px;">MANUAL SENSORS</p>
+            <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: #aaa; margin-bottom: 5px;">
+                <span>Gyro Z-Axis</span>
+                <span id="sliderVal">0.98</span>
+            </div>
+            <input type="range" min="0" max="10" step="0.1" value="0.98" style="width: 100%; accent-color: var(--neon-cyan);" oninput="updateGyro(this.value)">
+        </div>
+
+    </aside>
+
+    <!-- BREATHING OVERLAY -->
+    <div class="breath-overlay" id="breathOverlay">
+        <div class="breath-circle" id="breathCircle"></div>
+        <h2 style="color: #fff; margin-top: 40px; font-weight: 300; font-size: 2rem;" id="breathText">Inhale</h2>
+        <button onclick="toggleBreathing()" style="margin-top: 30px; border: 1px solid rgba(255,255,255,0.5); background: transparent; color: #fff; padding: 10px 30px; border-radius: 30px; cursor: pointer;">End Session</button>
+    </div>
+
+    <script>
+        // --- 1. CONFIG & INIT ---
+        const orb = document.getElementById('aiOrb');
+        const scoreEl = document.getElementById('stressScore');
+        const labelEl = document.getElementById('stressLabel');
+        const consoleEl = document.getElementById('consoleLog');
+        const root = document.documentElement;
+        
+        let charts = {}; // Store chart instances
+
+        // INITIALIZE ALL CHARTS
+        function initCharts() {
+            // Dashboard Radar
+            const ctxRadar = document.getElementById('radarChart').getContext('2d');
+            charts.radar = new Chart(ctxRadar, {
+                type: 'radar',
+                data: {
+                    labels: ['Sleep', 'Coding', 'Social', 'Physio', 'Diet'],
+                    datasets: [{
+                        label: 'Balance',
+                        data: [80, 70, 60, 85, 50],
+                        borderColor: '#00f3ff',
+                        backgroundColor: 'rgba(0, 243, 255, 0.2)',
+                        pointBackgroundColor: '#fff',
+                        pointBorderColor: '#00f3ff'
+                    }]
+                },
+                options: {
+                    scales: { r: { suggestedMin: 0, suggestedMax: 100, ticks: { display: false }, grid: { color: 'rgba(255,255,255,0.1)' } } },
+                    plugins: { legend: { display: false } },
+                    maintainAspectRatio: false
+                }
+            });
+
+            // Academic Focus Chart
+            const ctxAcademic = document.getElementById('academicChart').getContext('2d');
+            charts.academic = new Chart(ctxAcademic, {
+                type: 'bar',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+                    datasets: [{
+                        label: 'Deep Work (hrs)',
+                        data: [4, 5.5, 3, 6, 4.5],
+                        backgroundColor: '#00f3ff',
+                        borderRadius: 4
+                    }, {
+                        label: 'Distraction (hrs)',
+                        data: [1, 0.5, 2, 0.5, 1.5],
+                        backgroundColor: '#ff003c',
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    scales: { x: { grid: { display: false } }, y: { grid: { color: 'rgba(255,255,255,0.1)' } } },
+                    plugins: { legend: { labels: { color: '#8b9bb4' } } },
+                    maintainAspectRatio: false
+                }
+            });
+
+            // HRV Chart (Real-time sim)
+            const ctxHrv = document.getElementById('hrvChart').getContext('2d');
+            charts.hrv = new Chart(ctxHrv, {
+                type: 'line',
+                data: {
+                    labels: Array.from({length: 20}, (_, i) => i),
+                    datasets: [{
+                        label: 'HRV (ms)',
+                        data: Array.from({length: 20}, () => 50 + Math.random() * 20),
+                        borderColor: '#ff003c',
+                        backgroundColor: 'rgba(255, 0, 60, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    animation: false,
+                    scales: { x: { display: false }, y: { min: 20, max: 120, grid: { color: 'rgba(255,255,255,0.1)' } } },
+                    plugins: { legend: { display: false } },
+                    maintainAspectRatio: false
+                }
+            });
+
+            // Sleep Stages
+            const ctxSleep = document.getElementById('sleepChart').getContext('2d');
+            charts.sleep = new Chart(ctxSleep, {
+                type: 'bar',
+                data: {
+                    labels: ['11PM', '12AM', '1AM', '2AM', '3AM', '4AM', '5AM', '6AM'],
+                    datasets: [{
+                        label: 'Stage',
+                        data: [3, 2, 1, 1, 2, 3, 2, 1], // 1=Awake, 2=Light, 3=Deep/REM (Simulated)
+                        backgroundColor: (ctx) => {
+                            const v = ctx.raw;
+                            return v === 3 ? '#bc13fe' : v === 2 ? '#2979ff' : '#ff9100';
+                        },
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    scales: { y: { display: false, min: 0, max: 4 }, x: { grid: { display: false } } },
+                    plugins: { legend: { display: false } },
+                    maintainAspectRatio: false
+                }
+            });
+        }
+
+        // --- 2. VIEW NAVIGATION ---
+        function switchView(viewId, navEl) {
+            // Update Headers
+            const titles = {
+                'dashboard': ['Command Center', 'Real-time monitoring of mental & physical engineering performance.'],
+                'academic': ['Academic Load', 'Deadline tracking & study efficiency analysis.'],
+                'physiology': ['Physiology Monitor', 'Biometric data streams & posture analysis.'],
+                'sleep': ['Sleep Hygiene', 'Circadian rhythm tracking & recovery analytics.'],
+                'social': ['Social Connectivity', 'Isolation detection & squad status.']
+            };
+            
+            document.getElementById('pageHeader').innerText = titles[viewId][0];
+            document.getElementById('pageSubheader').innerText = titles[viewId][1];
+
+            // Toggle Classes
+            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`view-${viewId}`).classList.remove('hidden');
+            
+            // Toggle Nav Active State
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            navEl.classList.add('active');
+
+            // Force Chart Resize (Fixes Canvas size issues in hidden tabs)
+            if(charts.academic) charts.academic.resize();
+            if(charts.hrv) charts.hrv.resize();
+            if(charts.sleep) charts.sleep.resize();
+        }
+
+        // --- 3. LIVE DATA SIMULATION (HRV) ---
+        setInterval(() => {
+            if (charts.hrv) {
+                const data = charts.hrv.data.datasets[0].data;
+                data.shift();
+                
+                // Simulate stress impact on HRV
+                const stressFactor = currentScenario === 'STRESS' ? 30 : 60;
+                const noise = Math.random() * 20;
+                data.push(stressFactor + noise);
+                
+                charts.hrv.update();
+            }
+        }, 800);
+
+        // --- 4. LOGGING SYSTEM ---
+        function addLog(msg, type='info') {
+            const div = document.createElement('div');
+            div.className = `log-entry ${type}`;
+            const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            div.innerHTML = `> [${time}] ${msg}`;
+            consoleEl.prepend(div);
+        }
+
+        // --- 5. SCENARIO MANAGER ---
+        let currentScenario = 'OPTIMAL';
+        let sensorInterval;
+
+        function setScenario(mode) {
+            currentScenario = mode;
+            
+            document.querySelectorAll('.btn-control').forEach(b => b.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+
+            if (mode === 'OPTIMAL') {
+                updateUI(32, 'OPTIMAL', '#00f3ff', 'Active', '0.98');
+                addLog("System stabilized. Productivity markers optimal.", "info");
+                if(charts.radar) updateChart([80, 70, 60, 85, 50], '#00f3ff');
+                startSensorSim(0.5); 
+            } 
+            else if (mode === 'STRESS') {
+                updateUI(89, 'CRITICAL', '#ff003c', 'Pacing', '4.20');
+                addLog("CORTISOL SPIKE. Exam proximity detected.", "alert");
+                if(charts.radar) updateChart([30, 90, 10, 20, 20], '#ff003c');
+                startSensorSim(3.0);
+            }
+            else if (mode === 'LETHARGY') {
+                updateUI(45, 'STAGNANT', '#ff9100', 'Lying Down', '0.05');
+                addLog("Inactivity > 90mins. Melatonin rising.", "alert");
+                if(charts.radar) updateChart([90, 20, 10, 10, 40], '#ff9100');
+                startSensorSim(0.05);
+            }
+            else if (mode === 'INSOMNIA') {
+                updateUI(72, 'INSOMNIA', '#bc13fe', 'Recumbent', '0.10');
+                addLog("Blue light exposure high at 02:00 AM.", "alert");
+                if(charts.radar) updateChart([20, 50, 80, 10, 30], '#bc13fe');
+                startSensorSim(0.1);
+            }
+        }
+
+        function updateUI(score, label, color, posture, zVal) {
+            scoreEl.innerText = score;
+            labelEl.innerText = label;
+            labelEl.style.color = color;
+            
+            root.style.setProperty('--neon-cyan', color);
+            orb.style.boxShadow = `0 0 40px ${color}, inset 0 0 30px ${color}`;
+            
+            document.getElementById('postureTag').innerText = posture;
+            document.getElementById('postureTag').style.color = color;
+            document.getElementById('postureTag').style.background = color + '22';
+            document.getElementById('valZ').innerText = zVal;
+
+            anime.remove('#aiOrb');
+            const dur = 2000 - (score * 15);
+            anime({
+                targets: '#aiOrb',
+                scale: [0.95, 1.05],
+                duration: Math.max(400, dur),
+                direction: 'alternate',
+                loop: true,
+                easing: 'easeInOutSine'
+            });
+        }
+
+        function updateChart(data, color) {
+            charts.radar.data.datasets[0].data = data;
+            charts.radar.data.datasets[0].borderColor = color;
+            charts.radar.data.datasets[0].backgroundColor = color + '33';
+            charts.radar.data.datasets[0].pointBorderColor = color;
+            charts.radar.update();
+        }
+
+        function startSensorSim(variance) {
+            clearInterval(sensorInterval);
+            sensorInterval = setInterval(() => {
+                let baseZ = parseFloat(document.getElementById('valZ').innerText);
+                let noise = (Math.random() * variance) - (variance/2);
+                let val = Math.max(0, Math.min(10, baseZ + noise)).toFixed(2);
+                document.getElementById('valZ').innerText = val;
+            }, 600);
+        }
+
+        function updateGyro(val) {
+            document.getElementById('sliderVal').innerText = val;
+            document.getElementById('valZ').innerText = val;
+            if (val < 0.2 && currentScenario !== 'LETHARGY') setScenario('LETHARGY');
+            else if (val > 3.0 && currentScenario !== 'STRESS') setScenario('STRESS');
+        }
+
+        // --- 6. BREATHING EXERCISE ---
+        let breathState = false;
+        function toggleBreathing() {
+            breathState = !breathState;
+            const overlay = document.getElementById('breathOverlay');
+            overlay.style.opacity = breathState ? 1 : 0;
+            overlay.style.pointerEvents = breathState ? 'all' : 'none';
+            if(breathState) runBreathLoop();
+        }
+
+        function runBreathLoop() {
+            if(!breathState) return;
+            const circle = document.getElementById('breathCircle');
+            const text = document.getElementById('breathText');
+            
+            text.innerText = "Inhale";
+            anime({ targets: circle, scale: 2.5, duration: 4000, easing: 'easeInOutQuad' });
+            
+            setTimeout(() => { if(breathState) text.innerText = "Hold"; }, 4000);
+            setTimeout(() => { 
+                if(breathState) {
+                    text.innerText = "Exhale";
+                    anime({ targets: circle, scale: 1, duration: 4000, easing: 'easeInOutQuad' });
+                }
+            }, 7000);
+            setTimeout(runBreathLoop, 11000);
+        }
+
+        // --- STARTUP ---
+        window.onload = function() {
+            initCharts();
+            setScenario('OPTIMAL');
+        };
+
+    </script>
+</body>
+</html>
